@@ -1,0 +1,11 @@
+package com.example.graphdemo.orders;
+
+import org.springframework.stereotype.Repository;
+
+@Repository
+public class OrderRepository {
+
+    public int count() {
+        return 42;
+    }
+}

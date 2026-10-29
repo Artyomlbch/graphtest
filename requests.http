@@ -1,0 +1,27 @@
+### Весь граф (JSON)
+GET http://localhost:8080/api/ioc-visualizer/graph
+
+### Фильтры параметрами — только сервисы приложения и то, что они используют
+GET http://localhost:8080/api/ioc-visualizer/graph?type=USER&stereotype=SERVICE
+
+### Пакет и «скрыть одинокие»
+GET http://localhost:8080/api/ioc-visualizer/graph?packagePrefix=com.example.graphdemo.orders&detailLevel=CONNECTED_ONLY
+
+### Неверное значение фильтра — 400 со списком допустимых значений
+GET http://localhost:8080/api/ioc-visualizer/graph?scope=EVERYTHING
+
+### Неизвестный формат — 400 со списком доступных форматов
+GET http://localhost:8080/api/ioc-visualizer/graph?format=yaml
+
+### XML — 400 без XML-модуля, XML с ним
+GET http://localhost:8080/api/ioc-visualizer/graph?format=xml
+
+### Циклы между бинами и модулями
+GET http://localhost:8080/api/ioc-visualizer/analysis/cycles
+
+### Старый POST — 405
+POST http://localhost:8080/api/ioc-visualizer/graph
+
+### Запрос «с чужого сайта» — в ответе не должно быть Access-Control-Allow-Origin
+GET http://localhost:8080/api/ioc-visualizer/graph
+Origin: https://evil.example
