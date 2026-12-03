@@ -11,7 +11,7 @@
    ./gradlew publishToMavenLocal
    ```
 
-   Стартер окажется в `C:\Users\<имя>\.m2\repository\org\artyomlbch\bean-graph-visualizer-spring-boot-starter\2.0.0\`.
+   Стартер окажется в `C:\Users\<имя>\.m2\repository\org\artyomlbch\bean-graph-visualizer-spring-boot-starter\1.0.0\`.
 
 2. Открой эту папку в IDEA как отдельный проект (File → Open) и дождись импорта Gradle.
 
@@ -165,3 +165,38 @@ Invoke-RestMethod -Method Post -Uri $url
 **API**
 - [ ] http://localhost:8080/api/ioc-visualizer/analysis/cycles — JSON со списками `beanCycles` и `moduleCycles`.
 - [ ] `?format=yaml` — 400 со списком доступных форматов.
+
+### Этап 7. Проверки архитектуры
+
+Классы в пакете `architecture` нарушают правила намеренно. Два случая были в приложении и раньше: `reportController` внедряет prototype-бин `requestContext`, а `reportExporter` и `paymentHandler` получают `auditLog` через поле.
+
+В `application.properties` порог `ioc-visualizer.analysis.max-dependents` снижен до 4 (по умолчанию 10), иначе в маленьком приложении правило «Used by many beans» не сработает. Порог зависимостей оставлен стандартным — 7.
+
+| Бин | Правило | Уровень | Почему |
+| --- | --- | --- | --- |
+| customerRepository → notificationService | Layer violations | Violation | Репозиторий зависит от сервиса |
+| legacyExportService → orderController | Layer violations | Violation | Сервис внедряет контроллер |
+| orderStatsController → orderRepository | Layer violations | Warning | Контроллер обращается к репозиторию мимо сервиса |
+| customerRepository → orderRepository | Layer violations | Note | Репозиторий зависит от репозитория |
+| reportController → requestContext | Prototype inside a singleton | Warning | Prototype-бин внедрён в singleton |
+| checkoutFacade | Too many dependencies | Warning | 8 зависимостей при пороге 7 |
+| paymentHandler, reportExporter | Field injection | Note | `auditLog` внедрён через поле |
+| orderRepository | Used by many beans | Note | 5 зависимых бинов при пороге 4 |
+
+**В интерфейсе**
+- [ ] Рядом с заголовком Analysis бейдж «9 findings» с оранжевой рамкой: худший уровень — нарушение.
+- [ ] Значки на графе: оранжевый «!» у `legacyExportService`, оранжевый «2» у `customerRepository` (два замечания), жёлтый «!» у `orderStatsController`, `reportController` и `checkoutFacade`, синий «i» у `paymentHandler`, `reportExporter` и `orderRepository`. Вокруг бинов с нарушениями и предупреждениями цветное свечение.
+- [ ] Значок стоит только на первом бине пары: у `notificationService`, `orderController` и `requestContext` значков нет.
+- [ ] У `invoicePrinter` значка нет: он получает `requestContext` через `ObjectProvider`, это правильный способ, и ребра в графе нет.
+- [ ] Клик по замечанию в списке подсвечивает его бины и рёбра цветом уровня. У `checkoutFacade` подсвечиваются все 8 зависимостей.
+- [ ] Клик по бину `customerRepository`: в панели деталей блок «Findings» с двумя объяснениями.
+- [ ] Переключатель «Findings on the graph» убирает значки и свечение, а список остаётся.
+- [ ] Кнопка языка переводит заголовки и тексты замечаний.
+
+**Настройки**
+- [ ] Добавь в `application.properties` строку `ioc-visualizer.analysis.disabled-rules=field-injection,layer-violation` и перезапусти: групп Field injection и Layer violations нет, остальные на месте.
+- [ ] Убери `ioc-visualizer.analysis.max-dependents=4` и перезапусти: группа Used by many beans пропадает.
+
+**API**
+- [ ] http://localhost:8080/api/ioc-visualizer/analysis/architecture — JSON со списком `findings`, первым идёт замечание уровня `VIOLATION`.
+- [ ] `?format=xml` без модуля `jackson-dataformat-xml` — 400, с модулем — ответ в XML.
